@@ -14,3 +14,7 @@
   line-height: 1.45;
   white-space: nowrap;
 }
+
+.uk-time-translator__annotation--container {
+  align-self: center;
+}

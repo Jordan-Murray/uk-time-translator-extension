@@ -3,6 +3,7 @@ const WRAPPER_SELECTOR = `[${EXTENSION_ATTR}]`;
 const UK_TIME_ZONE = "Europe/London";
 const DATE_LOOKAROUND_WINDOW = 80;
 const RANGE_DURATION_DAY_OFFSET_PENALTY = 60;
+const STRUCTURED_ELEMENT_MAX_TEXT_LENGTH = 180;
 const IGNORED_TAGS = new Set([
   "CODE",
   "INPUT",
@@ -33,7 +34,7 @@ const DATE_CANDIDATE_REGEX = new RegExp(
   String.raw`\b(?:${WEEKDAY_FRAGMENT},?\s+)?(?:${MONTH_NAME_FRAGMENT}\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|\d{1,2}(?:st|nd|rd|th)?\s+${MONTH_NAME_FRAGMENT}(?:,?\s+\d{4})?|\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)\b`,
   "gi"
 );
-const DATE_ADJACENCY_REGEX = /^[\s,;:()[\]{}-]*(?:(?:on|at|@)\b[\s,;:()[\]{}-]*)?$/i;
+const DATE_ADJACENCY_REGEX = /^[\s,;:()[\]{}\-|\u2013\u2014]*(?:(?:on|at|@)\b[\s,;:()[\]{}\-|\u2013\u2014]*)?$/i;
 const ISO_DATE_REGEX = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/;
 const MONTH_FIRST_DATE_REGEX = new RegExp(
   String.raw`^(?<monthName>${MONTH_NAME_FRAGMENT})\s+(?<day>\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(?<year>\d{4}))?$`,
@@ -248,9 +249,15 @@ function scanDocument() {
   for (const node of candidateNodes) {
     transformTextNode(node);
   }
+
+  scanStructuredElements();
 }
 
 function clearTranslations() {
+  document
+    .querySelectorAll(`[${EXTENSION_ATTR}="container-annotation"]`)
+    .forEach((annotation) => annotation.remove());
+
   const wrappers = document.querySelectorAll(`[${EXTENSION_ATTR}="match"]`);
   const parentsToNormalize = new Set();
 
@@ -308,6 +315,144 @@ function transformTextNode(textNode) {
   fragment.append(text.slice(cursor));
   textNode.replaceWith(fragment);
   return true;
+}
+
+function scanStructuredElements() {
+  if (!document.body) {
+    return;
+  }
+
+  const walker = document.createTreeWalker(
+    document.body,
+    NodeFilter.SHOW_ELEMENT,
+    {
+      acceptNode(node) {
+        if (!isStructuredElementCandidate(node)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    }
+  );
+
+  const candidateElements = [];
+  while (walker.nextNode()) {
+    candidateElements.push(walker.currentNode);
+  }
+
+  candidateElements.sort((left, right) => getNodeDepth(right) - getNodeDepth(left));
+
+  for (const element of candidateElements) {
+    transformStructuredElement(element);
+  }
+}
+
+function isStructuredElementCandidate(element) {
+  if (!element || element.nodeType !== Node.ELEMENT_NODE || !element.isConnected) {
+    return false;
+  }
+
+  if (element.childElementCount === 0) {
+    return false;
+  }
+
+  if (element.matches(WRAPPER_SELECTOR) || element.closest(WRAPPER_SELECTOR)) {
+    return false;
+  }
+
+  if (element.isContentEditable || IGNORED_TAGS.has(element.tagName)) {
+    return false;
+  }
+
+  const scannerText = buildStructuredElementSearchText(element);
+  if (!scannerText || scannerText.length > STRUCTURED_ELEMENT_MAX_TEXT_LENGTH) {
+    return false;
+  }
+
+  return FAST_TIMEZONE_CHECK.test(scannerText);
+}
+
+function transformStructuredElement(element) {
+  if (
+    element.querySelector(`[${EXTENSION_ATTR}="match"]`) ||
+    element.querySelector(`[${EXTENSION_ATTR}="container-annotation"]`)
+  ) {
+    return false;
+  }
+
+  const scannerText = buildStructuredElementSearchText(element);
+  if (!scannerText) {
+    return false;
+  }
+
+  const matches = extractTranslations(scannerText);
+  if (matches.length !== 1) {
+    return false;
+  }
+
+  const annotation = document.createElement("span");
+  annotation.className = "uk-time-translator__annotation uk-time-translator__annotation--container";
+  annotation.setAttribute(EXTENSION_ATTR, "container-annotation");
+  annotation.textContent = matches[0].annotationText;
+  element.append(annotation);
+
+  return true;
+}
+
+function buildStructuredElementSearchText(element) {
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || !parent.isConnected) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        if (parent.closest(WRAPPER_SELECTOR)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        if (parent.isContentEditable || IGNORED_TAGS.has(parent.tagName)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        return /\S/.test(node.nodeValue ?? "") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    }
+  );
+
+  const tokens = [];
+  while (walker.nextNode()) {
+    const value = normalizeStructuredTextToken(walker.currentNode.nodeValue ?? "");
+    if (value) {
+      tokens.push(value);
+    }
+  }
+
+  return tokens.join(" ").trim();
+}
+
+function normalizeStructuredTextToken(value) {
+  return value
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getNodeDepth(node) {
+  let depth = 0;
+  let currentNode = node.parentNode;
+
+  while (currentNode) {
+    depth += 1;
+    currentNode = currentNode.parentNode;
+  }
+
+  return depth;
 }
 
 function extractTranslations(text) {
