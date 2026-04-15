@@ -328,7 +328,7 @@ function scanStructuredElements() {
     {
       acceptNode(node) {
         if (!isStructuredElementCandidate(node)) {
-          return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_SKIP;
         }
 
         return NodeFilter.FILTER_ACCEPT;
@@ -395,9 +395,43 @@ function transformStructuredElement(element) {
   annotation.className = "uk-time-translator__annotation uk-time-translator__annotation--container";
   annotation.setAttribute(EXTENSION_ATTR, "container-annotation");
   annotation.textContent = matches[0].annotationText;
-  element.append(annotation);
+
+  const anchorElement = findStructuredAnnotationAnchor(element);
+  anchorElement.append(annotation);
 
   return true;
+}
+
+function findStructuredAnnotationAnchor(element) {
+  const leafElements = [];
+  const walker = document.createTreeWalker(
+    element,
+    NodeFilter.SHOW_TEXT,
+    {
+      acceptNode(node) {
+        const parent = node.parentElement;
+        if (!parent || !parent.isConnected) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        if (parent.closest(WRAPPER_SELECTOR)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        if (parent.isContentEditable || IGNORED_TAGS.has(parent.tagName)) {
+          return NodeFilter.FILTER_REJECT;
+        }
+
+        return /\S/.test(node.nodeValue ?? "") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    }
+  );
+
+  while (walker.nextNode()) {
+    leafElements.push(walker.currentNode.parentElement);
+  }
+
+  return leafElements.at(-1) ?? element;
 }
 
 function buildStructuredElementSearchText(element) {
