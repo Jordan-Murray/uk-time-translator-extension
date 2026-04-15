@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "UK Time Translator",
+  "version": "0.1.0",
+  "description": "Automatically annotates web page times with the current UK equivalent in BST or GMT.",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "action": {
+    "default_title": "UK Time Translator",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UK Time Translator</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="panel">
+      <p class="eyebrow">UK Time Translator</p>
+      <h1>Turn page times into the current UK clock.</h1>
+
+      <section class="status-card">
+        <p class="label">Current UK time</p>
+        <p id="uk-now" class="uk-now">Loading...</p>
+      </section>
+
+      <label class="toggle-row" for="enabled-toggle">
+        <span>
+          <strong>Auto-translate</strong>
+          <small>Annotates recognised times directly on the page.</small>
+        </span>
+        <input id="enabled-toggle" type="checkbox">
+      </label>
+
+      <button id="rescan-button" class="rescan-button" type="button">
+        Rescan this tab
+      </button>
+
+      <p id="status-message" class="status-message">
+        Supports common formats such as <code>3pm ET</code>, <code>14:30 CET</code>, and <code>9 AM PST</code>.
+      </p>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

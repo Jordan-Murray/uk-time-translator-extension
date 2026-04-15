@@ -1,0 +1,16 @@
+[data-uk-time-translator="match"] {
+  display: inline;
+}
+
+.uk-time-translator__annotation {
+  display: inline-block;
+  margin-inline-start: 0.35em;
+  padding: 0.08em 0.48em;
+  border: 1px solid rgba(130, 95, 20, 0.28);
+  border-radius: 999px;
+  background: rgba(250, 241, 217, 0.88);
+  color: inherit;
+  font-size: 0.88em;
+  line-height: 1.45;
+  white-space: nowrap;
+}

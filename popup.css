@@ -1,0 +1,118 @@
+:root {
+  color-scheme: light;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at top right, rgba(181, 215, 196, 0.7), transparent 42%),
+    linear-gradient(160deg, #f7f3e9 0%, #efe7d5 100%);
+  color: #1f2b24;
+}
+
+.panel {
+  padding: 18px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4e685a;
+}
+
+h1 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.status-card {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid rgba(58, 82, 69, 0.14);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.62);
+  box-shadow: 0 12px 30px rgba(77, 63, 31, 0.08);
+}
+
+.label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5c7164;
+}
+
+.uk-now {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.toggle-row strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.toggle-row small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #5c7164;
+}
+
+.toggle-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: #496a58;
+}
+
+.rescan-button {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #2d4a3d;
+  color: #f6f1e8;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.rescan-button:hover {
+  background: #22392f;
+}
+
+.status-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #506559;
+}
+
+code {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.6);
+  font-family: "Courier New", Courier, monospace;
+  font-size: 0.95em;
+}
